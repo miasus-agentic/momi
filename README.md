@@ -195,17 +195,88 @@ Leave `PROXY_URL` empty.
 
 ---
 
-## CLI Usage
+## Python3 CLI Usage (run.py)
+
+Standalone script with proxy + worker support. No Jupyter needed.
+
+### Basic
+
+```bash
+# Interactive mode (asks for count)
+python3 run.py
+
+# 10 accounts
+python3 run.py 10
+
+# 10 accounts, headless
+python3 run.py 10 --headless
+```
+
+### With Proxy
+
+```bash
+# DataImpulse rotating (preset)
+python3 run.py 10 --proxy dataimpulse
+
+# Webshare backbone (preset)
+python3 run.py 10 --proxy webshare
+
+# Custom proxy
+python3 run.py 10 --proxy http://user:pass@host:port
+
+# No proxy (default)
+python3 run.py 10
+```
+
+### With Workers (Parallel)
+
+```bash
+# 4 parallel workers
+python3 run.py 10 --workers 4
+
+# 8 workers, headless, with proxy
+python3 run.py 50 --workers 8 --headless --proxy dataimpulse
+
+# Short flags
+python3 run.py 50 -w 8 -p dataimpulse --headless
+```
+
+### Full Example (160 vCPU Server)
+
+```bash
+# 100 accounts, 8 workers, headless, DataImpulse proxy
+python3 run.py 100 --workers 8 --headless --proxy dataimpulse
+```
+
+### CLI Arguments
+
+| Arg | Short | Default | Description |
+|---|---|---|---|
+| `count` | — | interactive | Number of accounts to create |
+| `--workers N` | `-w` | 1 | Parallel workers |
+| `--proxy URL` | `-p` | none | Proxy URL or preset (dataimpulse/webshare) |
+| `--headless` | — | false | Run browser without window |
+
+### Proxy Presets
+
+| Name | URL |
+|---|---|
+| `dataimpulse` | `http://997616a254f42231d6bc:2b18a1af1ffcf881@gw.dataimpulse.com:823` |
+| `webshare` | `http://hpeigrcr-1:ajim54op2rq6@p.webshare.io:80` |
+
+---
+
+## Single Account (farm.py)
 
 ```bash
 # Single account
-python farm.py 1 --headless
+python3 farm.py 1 --headless
 
-# 10 accounts
-python farm.py 10 --headless
+# 10 accounts (sequential)
+python3 farm.py 10 --headless
 
 # With proxy
-HTTP_PROXY=http://user:pass@host:port python farm.py 5 --headless
+HTTP_PROXY=http://user:pass@host:port python3 farm.py 5 --headless
 ```
 
 ---
