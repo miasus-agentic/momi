@@ -66,7 +66,7 @@ def rand_password() -> str:
     return "".join(random.choices(string.ascii_letters + string.digits, k=10)) + "!2"
 
 
-def launch_browser(p, headless: bool = False) -> BrowserContext:
+def launch_browser(p, headless: bool = False, proxy: str = "") -> BrowserContext:
     PROFILE_BASE.mkdir(exist_ok=True)
     profile = PROFILE_BASE / f"p_{int(time.time() * 1000)}_{random.randint(1000, 9999)}"
     profile.mkdir(exist_ok=True)
@@ -80,7 +80,12 @@ def launch_browser(p, headless: bool = False) -> BrowserContext:
         # New headless mode (--headless=new) supports extensions; the old one doesn't.
         args.append("--headless=new")
         args.append("--disable-blink-features=AutomationControlled")
-    ctx = p.chromium.launch_persistent_context(
+    if proxy:
+        # Playwright proxy format: {server: "http://...", username: "...", password: "..."}
+        # Also pass --proxy-server to Chromium directly
+        args.append(f"--proxy-server={proxy}")
+
+    launch_opts = dict(
         user_data_dir=str(profile),
         headless=False,  # we drive headless via --headless=new arg above
         args=args,
@@ -90,6 +95,18 @@ def launch_browser(p, headless: bool = False) -> BrowserContext:
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         ) if headless else None,
     )
+    if proxy:
+        # Parse proxy URL for Playwright proxy option
+        from urllib.parse import urlparse
+        parsed = urlparse(proxy)
+        proxy_opts = {"server": f"{parsed.scheme}://{parsed.hostname}:{parsed.port}"}
+        if parsed.username:
+            proxy_opts["username"] = parsed.username
+        if parsed.password:
+            proxy_opts["password"] = parsed.password
+        launch_opts["proxy"] = proxy_opts
+
+    ctx = p.chromium.launch_persistent_context(**launch_opts)
     if headless and _STEALTH is not None:
         try:
             _STEALTH.apply_stealth_sync(ctx)
@@ -431,6 +448,17 @@ def main() -> None:
     headless = "--headless" in args
     args = [a for a in args if a != "--headless"]
 
+    # Parse --proxy
+    proxy = ""
+    proxy_idx = -1
+    for i, a in enumerate(args):
+        if a == "--proxy" and i + 1 < len(args):
+            proxy = args[i + 1]
+            proxy_idx = i
+            break
+    if proxy_idx >= 0:
+        args = args[:proxy_idx] + args[proxy_idx + 2:]
+
     if args:
         try:
             count = int(args[0])
@@ -467,7 +495,7 @@ def main() -> None:
     with sync_playwright() as p:
         for i in range(1, count + 1):
             print(f"[{i}/{count}] starting{' (headless)' if headless else ''}...")
-            ctx = launch_browser(p, headless=headless)
+            ctx = launch_browser(p, headless=headless, proxy=proxy)
             try:
                 info = run_one(ctx, i)
                 print(f"  [{i}] OK email={info['email']} key={info['key'][:14]}...")

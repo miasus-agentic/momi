@@ -36,13 +36,13 @@ def run_batch(start: int, end: int, worker_id: int, proxy: str, headless: bool) 
     cmd = [sys.executable, str(FARM_SCRIPT), str(count)]
     if headless:
         cmd.append("--headless")
+    if proxy:
+        cmd.extend(["--proxy", proxy])
 
     env = os.environ.copy()
-    if proxy:
-        env["HTTP_PROXY"] = proxy
-        env["HTTPS_PROXY"] = proxy
-        env["http_proxy"] = proxy
-        env["https_proxy"] = proxy
+    # Remove proxy env vars — farm.py handles proxy directly
+    for k in ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"]:
+        env.pop(k, None)
 
     try:
         result = subprocess.run(
